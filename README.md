@@ -67,6 +67,28 @@ No other third-party dependencies or services are used. In particular
 there is no ROS 2, Isaac Sim, database, or cloud runtime dependency in
 the delivered code (see the honesty note below).
 
+## Failure-mode scenarios and evidence export
+
+`tools/make_failure_cases.py` builds four deterministic synthetic
+scenarios (labelled synthetic, not recorded hardware data), runs each
+through the harness in `src/evaluate.py`, and exports machine-readable
+evidence (JSON + CSV) with the expected verdict, the actual verdict,
+the failing checks and the evidence numbers for each case:
+
+```bash
+python3 tools/make_failure_cases.py --out-dir failure_evidence
+# writes failure_evidence/failure_evidence.json and .csv
+```
+
+Scenarios: `nominal` (control, PASS), `joint_limit_exceeded` (joint 0
+driven past the configured travel limit; the harness gained an opt-in
+`max_abs_position_rad` check for this), `telemetry_packet_loss` (25
+consecutive frames dropped) and `latency_spike` (no frames lost, one
+400 ms delivery slip). Packet loss and latency spike fail the same gap
+check but are told apart in the evidence by the dropped-frame count
+and the retained frame count. The tool exits non-zero if any actual
+verdict differs from its expected verdict.
+
 ## Run the tests
 
 ```bash

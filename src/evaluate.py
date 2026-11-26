@@ -21,6 +21,11 @@ class EvalConfig:
     max_gap_us: int = 100_000  # 100 ms
     target_positions: tuple[float, ...] | None = None
     position_tolerance_rad: float = 0.05
+    # Optional absolute joint-position limit (rad). None (the default)
+    # disables the check entirely, preserving the original verdicts;
+    # when set, a "joint_within_limit" check and a
+    # "peak_abs_position_rad" evidence field are produced.
+    max_abs_position_rad: float | None = None
 
 
 @dataclass
@@ -52,6 +57,12 @@ def evaluate_trajectory(
     checks["timestamps_monotonic"] = all(g > 0 for g in gaps) if gaps else True
     evidence["max_gap_us"] = max(gaps) if gaps else 0
     checks["gap_within_limit"] = evidence["max_gap_us"] <= cfg.max_gap_us
+
+    # Optional joint-position (travel) limits
+    if cfg.max_abs_position_rad is not None:
+        peak_abs_pos = max(abs(p) for f in frames for p in f.positions)
+        evidence["peak_abs_position_rad"] = peak_abs_pos
+        checks["joint_within_limit"] = peak_abs_pos <= cfg.max_abs_position_rad
 
     # Torque limits
     peak_torque = max(abs(t) for f in frames for t in f.torques)
