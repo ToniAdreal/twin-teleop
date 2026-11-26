@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TwinTeleop — Digital-Twin Viewer v0</title>
+<title>TwinTeleop — Digital-Twin Viewer (static + live WebSocket)</title>
 <style>
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: sans-serif; }
   #hud { padding: 12px 16px; }
@@ -18,12 +18,21 @@
 </head>
 <body>
 <div id="hud">
-  <strong>TwinTeleop digital-twin viewer v0</strong>
-  <span class="note">— 2-link planar arm driven by joint angles from a time series.
-  Serve the repo root (<code>python3 -m http.server</code>) and open this page.</span><br>
+  <strong>TwinTeleop digital-twin viewer</strong>
+  <span class="note">— 2-link planar arm driven by the first two joints of each
+  telemetry frame. Static mode plays a time-series file; live mode follows a
+  WebSocket replay stream in real time. Serve the repo root
+  (<code>python3 -m http.server</code>) and open this page.</span><br>
   <button id="play">Pause</button>
   <input id="scrub" type="range" min="0" max="100" value="0">
-  <span id="readout"></span>
+  <span id="readout"></span><br>
+  <label>Live WebSocket:
+    <input id="ws-url" type="text" size="28" value="ws://127.0.0.1:8765">
+  </label>
+  <button id="ws-connect">Connect</button>
+  <span id="ws-status" class="note">live: not connected (start one with
+  <code>python3 tools/serve_replay.py --demo</code>, or open this page with
+  <code>?ws=ws://127.0.0.1:8765</code>)</span>
 </div>
 <script type="module" src="./viewer.js"></script>
 </body>

@@ -46,10 +46,9 @@ python3 -m http.server 8000
 # then open http://localhost:8000/viewer/
 ```
 
-The WebSocket live-replay mode of the viewer and its replay server are
-described under "Live digital twin (WebSocket replay)" further below,
-once that mode is in place; the static-file flow above always works
-offline as a fallback.
+The static-file flow above always works offline as a fallback; the
+viewer's live WebSocket mode is described under "Live digital twin
+(WebSocket replay)" below.
 
 ## Third-party dependencies and services
 
@@ -66,6 +65,37 @@ Everything actually used by the code in this repo, and nothing else:
 No other third-party dependencies or services are used. In particular
 there is no ROS 2, Isaac Sim, database, or cloud runtime dependency in
 the delivered code (see the honesty note below).
+
+## Live digital twin (WebSocket replay)
+
+The viewer can follow a replayed session in real time instead of only
+playing a static file. Start the replay server (it wraps the stdlib
+WebSocket server in `src/stream.py`), then connect the viewer to it:
+
+```bash
+# terminal 1: replay server — labelled synthetic demo stream, or a
+# recorded stream file instead of --demo
+python3 tools/serve_replay.py --demo --port 8765
+# python3 tools/serve_replay.py recording.bin --port 8765 --hz 50
+
+# terminal 2: static file server for the viewer page
+python3 -m http.server 8000
+# open http://localhost:8000/viewer/?ws=ws://127.0.0.1:8765
+# (or paste the ws:// URL into the viewer's Live WebSocket field)
+```
+
+How it works: the server streams the recorded binary telemetry frames
+at the requested rate; `viewer/viewer.js` decodes each frame in the
+browser with a JavaScript port of the `src/telemetry.py` codec
+(including the CRC16 check, so corrupted frames are dropped, not
+rendered) and poses the arm from the newest frame as it arrives. The
+HUD readout shows the live frame count, the frame timestamp and the
+joint values. When the stream ends (the server serves one client,
+then closes), the viewer reports the total frames received and the
+static-file playback remains available. A cross-language test
+(`tests/test_serve_replay.py`) verifies the JS decoder against frames
+produced by the real Python encoder, and an end-to-end test streams
+the demo frames through the real server over a socket.
 
 ## Failure-mode scenarios and evidence export
 
@@ -122,6 +152,10 @@ python3 -m pytest tests/ -q
        `viewer/` renders a 2-link planar arm from the joint angles with
        play/pause + scrub (Three.js via CDN; serve the repo root to run).
        InstancedMesh multi-joint rendering + 60 FPS tuning still pending.
+       Live mode added 2026-11-25: the viewer now also connects directly
+       to the WebSocket replay server (`tools/serve_replay.py`) and
+       follows streamed frames in real time, decoding the binary codec
+       (with CRC) in the browser; the static file stays as the fallback.
 7. [ ] World-model / policy evaluation: extend the harness to learned
        policies / predicted trajectories
 
